@@ -75,7 +75,10 @@ public class EconomyFormatter implements Reloadable {
       return colorizeByCurrency(getInternalFormat(n, currency), currency);
     }
 
-    Log.debug("Economy Provider null check: " + (plugin.getEconomyManager().provider() == null));
+    if(plugin.getEconomyManager().provider() == null) {
+      Log.debug("Economy provider is not ready yet, fallback to internal format");
+      return getInternalFormat(n, currency);
+    }
 
     try {
       final String formatted = plugin.getEconomyManager().provider().format(BigDecimal.valueOf(n), world.getName(), currency);
