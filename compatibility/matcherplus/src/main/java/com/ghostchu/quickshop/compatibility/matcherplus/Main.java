@@ -11,6 +11,7 @@ import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.DWandsChec
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.ExcellentCratesCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.NexoCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.PyroFishingCheck;
+import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RedeemableNoteCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SafariNetCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SeasonalItemsCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SilkSpawnerCheck;
@@ -65,6 +66,10 @@ public final class Main extends CompatibilityModule implements Listener {
 
     if(Bukkit.getPluginManager().isPluginEnabled("LGReclaim")) {
       checks.put("lgreclaim", new SeasonalItemsCheck());
+    }
+
+    if(Bukkit.getPluginManager().isPluginEnabled("LGCommonCore")) {
+      checks.put("lgcommoncore", new RedeemableNoteCheck());
     }
   }
 

@@ -13,5 +13,6 @@ softdepend:
   - BreweryX
   - Nexo
   - SafariNet
+  - LGCommonCore
 authors: [ creatorfromhell ]
 description: Compatibility module for various special item plugins
