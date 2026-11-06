@@ -166,8 +166,10 @@ public class DStoreCurrencyProvider implements EconomyProvider {
       this.lastError = "DStoreCurrency deposit failed: " + (result != null? result.getErrorMessage() : "no response");
       return false;
     } catch (final TimeoutException te) {
+      // Still running and can commit later. Reporting a failure would refund the buyer as well, paying out twice.
       recordError("deposit(lemons) timeout", te);
-      return false;
+      plugin.logger().warn("Lemon deposit of {} to {} did not finish within {}s, treating it as paid", amount.toPlainString(), uuid, DSTORE_WAIT_SECONDS);
+      return true;
     } catch (final Throwable t) {
       recordError("deposit(lemons)", t);
       return false;
