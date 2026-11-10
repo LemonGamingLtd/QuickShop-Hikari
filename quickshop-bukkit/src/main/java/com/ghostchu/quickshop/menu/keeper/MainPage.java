@@ -185,8 +185,8 @@ public class MainPage extends QuickShopPage {
                                                          .lore(getConfigLore(id, changePriceConfig, currentPrice)))
                                          .withActions(new GuiChatAction((message)->{
                                            if(!message.isEmpty()) {
-                                             try {
-                                               final BigDecimal price = new BigDecimal(message);
+                                             final BigDecimal price = Util.parse(message);
+                                             if(price != null) {
                                                // Update price and reopen menu in the same region thread to ensure price is updated before GUI shows
                                                Util.regionThread(shop.get().bukkitLocation(), ()->{
                                                  ShopUtil.setPrice(QuickShop.getInstance(), QUserImpl.createFullFilled(player), price.doubleValue(), shop.get());
@@ -195,7 +195,7 @@ public class MainPage extends QuickShopPage {
                                                  menuPlayer.inventory().openMenu(menuPlayer, "qs:keeper", KEEPER_MAIN);
                                                });
                                                return true;
-                                             } catch(final NumberFormatException ignore) { }
+                                             }
                                            }
                                            return true;
                                          }, guiMessage("keeper.enter-price"), false))  // false = don't auto-reopen, we handle it manually

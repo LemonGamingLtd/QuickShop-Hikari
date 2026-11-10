@@ -740,34 +740,63 @@ public class Util {
     }
   }
 
+  private static final String SI_PRICE_SUFFIXES = "kMGTPEZYXWVUN₮";
+  private static final Pattern PRICE_SHORTCUT = Pattern.compile("^([0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(.)$");
+
+  /**
+   * Parses a typed price. Accepts plain numbers and a one-letter shortcut suffix:
+   * k, m, b and t in either case (same as Essentials /pay), plus the older
+   * case-sensitive SI letters (G, P, E, ...).
+   *
+   * @param input the text the player typed
+   *
+   * @return the price, or null if it isn't a number
+   */
+  @Nullable
   public static BigDecimal parse(final String input) {
 
-    try {
-
-      return new BigDecimal(input);
-    } catch(final Exception ignore) {
-
-      final String shortcuts = "kMGTPEZYXWVUN₮";
-      final Matcher matcher = Pattern.compile("([0-9]+(?:\\.[0-9]*)?)[" + shortcuts + "]$").matcher(input);
-      if(matcher.find()) {
-
-        final BigDecimal baseValue = new BigDecimal(matcher.group(1));
-        final char suffix = input.charAt(input.length() - 1);
-        final int exponent = (shortcuts.indexOf(suffix) + 1) * 3; // Exponent based on position in the string
-
-        if(exponent > 0) {
-
-          final int digits = QuickShop.getInstance().getConfig().getInt("shop.maximum-digits-in-price", -1);
-          final BigDecimal value = baseValue.multiply(BigDecimal.TEN.pow(exponent));
-          if(digits == -1) {
-            return value;
-          }
-
-          return value.setScale(digits, RoundingMode.HALF_UP);
-        }
-      }
+    if(input == null) {
+      return null;
     }
-    return null;
+    final String trimmed = input.trim();
+    try {
+      return new BigDecimal(trimmed);
+    } catch(final NumberFormatException ignore) {
+      // fall through to shortcut suffixes
+    }
+
+    final Matcher matcher = PRICE_SHORTCUT.matcher(trimmed);
+    if(!matcher.matches()) {
+      return null;
+    }
+    final int exponent = priceShortcutExponent(matcher.group(2).charAt(0));
+    if(exponent <= 0) {
+      return null;
+    }
+
+    final BigDecimal value = new BigDecimal(matcher.group(1)).multiply(BigDecimal.TEN.pow(exponent));
+    final int digits = QuickShop.getInstance().getConfig().getInt("shop.maximum-digits-in-price", -1);
+    if(digits == -1) {
+      return value;
+    }
+    return value.setScale(digits, RoundingMode.HALF_UP);
+  }
+
+  private static int priceShortcutExponent(final char suffix) {
+
+    switch(Character.toLowerCase(suffix)) {
+      case 'k':
+        return 3;
+      case 'm':
+        return 6;
+      case 'b':
+        return 9;
+      case 't':
+        return 12;
+      default:
+        final int index = SI_PRICE_SUFFIXES.indexOf(suffix);
+        return index < 0? -1 : (index + 1) * 3;
+    }
   }
 
   /**
