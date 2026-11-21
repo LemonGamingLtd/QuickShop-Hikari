@@ -12,6 +12,7 @@ import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.ExcellentC
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.NexoCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.PyroFishingCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RedeemableNoteCheck;
+import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RobotItemCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SafariNetCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SeasonalItemsCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SilkSpawnerCheck;
@@ -32,6 +33,8 @@ public final class Main extends CompatibilityModule implements Listener {
 
     checks.put("pyrofishing", new PyroFishingCheck());
     checks.put("advanceditems", new AdvancedItemsCheck());
+    // Only reads a PDC key, so it needs no LGRobots classes or load order.
+    checks.put("lgrobots", new RobotItemCheck());
 
     if(Bukkit.getPluginManager().isPluginEnabled("BreweryX")) {
       checks.put("breweryx", new BreweryXCheck());
