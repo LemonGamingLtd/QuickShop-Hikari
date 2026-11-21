@@ -14,6 +14,7 @@ public class RedeemableNoteCheck implements ItemCheck {
   private static final NamespacedKey AMOUNT_KEY = new NamespacedKey("redeemable-notes", "amount");
   private static final NamespacedKey SERIAL_KEY = new NamespacedKey("redeemable-notes", "serial");
   private static final NamespacedKey SIGNATURE_KEY = new NamespacedKey("redeemable-notes", "signature");
+  private static final NamespacedKey SENDER_KEY = new NamespacedKey("redeemable-notes", "sender");
 
   /**
    * Check if this check applies to the specified ItemStack.
@@ -35,7 +36,8 @@ public class RedeemableNoteCheck implements ItemCheck {
   }
 
   /**
-   * Checks if two notes match, ignoring the per-note serial and the signature derived from it.
+   * Checks if two notes match, ignoring the per-note serial, the signature derived from it and who
+   * signed the note. The type and amount still have to match.
    *
    * @param stack   the first ItemStack to compare
    * @param compare the second ItemStack to compare
@@ -53,12 +55,13 @@ public class RedeemableNoteCheck implements ItemCheck {
   }
 
   /**
-   * Return a clone of the note with its serial and signature removed, so two notes that differ only
-   * by those compare as similar.
+   * Return a clone of the note with its serial, signature and signer removed, so two notes that
+   * differ only by those compare as similar. The lore is dropped too: it only shows the amount (still
+   * compared through its key) and the signer's name.
    *
    * @param original the item to copy
    *
-   * @return a clone without the {@code redeemable-notes:serial} and {@code redeemable-notes:signature} keys
+   * @return a clone without the serial, signature and sender keys, and without lore
    */
   private ItemStack withoutIdentity(final ItemStack original) {
 
@@ -68,6 +71,8 @@ public class RedeemableNoteCheck implements ItemCheck {
 
       meta.getPersistentDataContainer().remove(SERIAL_KEY);
       meta.getPersistentDataContainer().remove(SIGNATURE_KEY);
+      meta.getPersistentDataContainer().remove(SENDER_KEY);
+      meta.lore(null);
       copy.setItemMeta(meta);
     }
     return copy;

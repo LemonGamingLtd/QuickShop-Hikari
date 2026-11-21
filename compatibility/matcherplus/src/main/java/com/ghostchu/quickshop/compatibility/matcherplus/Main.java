@@ -12,7 +12,9 @@ import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.ExcellentC
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.NexoCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.PyroFishingCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RedeemableNoteCheck;
+import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RankPaperCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RobotItemCheck;
+import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.StoreCurrencyNoteCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SafariNetCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SeasonalItemsCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SilkSpawnerCheck;
@@ -33,8 +35,11 @@ public final class Main extends CompatibilityModule implements Listener {
 
     checks.put("pyrofishing", new PyroFishingCheck());
     checks.put("advanceditems", new AdvancedItemsCheck());
-    // Only reads a PDC key, so it needs no LGRobots classes or load order.
+    // These only read PDC keys, so they need no plugin classes or load order.
     checks.put("lgrobots", new RobotItemCheck());
+    checks.put("lgrankpapers", new RankPaperCheck());
+    checks.put("dstorecurrency", new StoreCurrencyNoteCheck());
+    checks.put("lgcommoncore", new RedeemableNoteCheck());
 
     if(Bukkit.getPluginManager().isPluginEnabled("BreweryX")) {
       checks.put("breweryx", new BreweryXCheck());
@@ -69,10 +74,6 @@ public final class Main extends CompatibilityModule implements Listener {
 
     if(Bukkit.getPluginManager().isPluginEnabled("LGReclaim")) {
       checks.put("lgreclaim", new SeasonalItemsCheck());
-    }
-
-    if(Bukkit.getPluginManager().isPluginEnabled("LGCommonCore")) {
-      checks.put("lgcommoncore", new RedeemableNoteCheck());
     }
   }
 
