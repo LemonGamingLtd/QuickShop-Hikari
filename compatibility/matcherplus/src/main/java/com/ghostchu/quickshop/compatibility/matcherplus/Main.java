@@ -6,6 +6,7 @@ import com.ghostchu.quickshop.compatibility.CompatibilityModule;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.ItemCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.AdvancedItemsCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.BreweryXCheck;
+import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.ContrabandItemCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.CrazyCratesCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.DWandsCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.ExcellentCratesCheck;
@@ -40,6 +41,7 @@ public final class Main extends CompatibilityModule implements Listener {
     checks.put("lgrankpapers", new RankPaperCheck());
     checks.put("dstorecurrency", new StoreCurrencyNoteCheck());
     checks.put("lgcommoncore", new RedeemableNoteCheck());
+    checks.put("lgcontraband", new ContrabandItemCheck());
 
     if(Bukkit.getPluginManager().isPluginEnabled("BreweryX")) {
       checks.put("breweryx", new BreweryXCheck());
