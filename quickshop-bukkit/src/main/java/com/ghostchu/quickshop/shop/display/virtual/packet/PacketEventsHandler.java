@@ -114,6 +114,7 @@ public class PacketEventsHandler implements PacketHandler<PacketEventsAPI<?>> {
     factories.put("26.1", oneTwentyOne);
     factories.put("26.2", oneTwentyOne);
     factories.put("26.3", oneTwentyOne);
+    factories.put("26.4", oneTwentyOne);
   }
 
   @Override

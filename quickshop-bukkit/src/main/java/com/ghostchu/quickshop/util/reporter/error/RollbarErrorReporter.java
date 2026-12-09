@@ -92,13 +92,8 @@ public class RollbarErrorReporter {
     if(!canReport(throwable)) {
       return;
     }
-    if(isDisallowedClazz(throwable.getClass())) {
+    if(isIgnoredThrowable(throwable)) {
       return;
-    }
-    if(throwable.getCause() != null) {
-      if(isDisallowedClazz(throwable.getCause().getClass())) {
-        return;
-      }
     }
     @NotNull final Throwable finalThrowable = throwable;
     plugin.getPrivacyController().privacyReview(MetricDataType.DIAGNOSTIC, "RollbarErrorReporter", "QuickShop detected a error, we will report it to Rollbar Error Tracker so QuickShop's developers will receive the notification so we can fix it.", ()->{
@@ -303,6 +298,12 @@ public class RollbarErrorReporter {
     return false;
   }
 
+  // Never reported, so these must stay visible in the console
+  private boolean isIgnoredThrowable(@NotNull final Throwable throwable) {
+
+    return isDisallowedClazz(throwable.getClass()) || (throwable.getCause() != null && isDisallowedClazz(throwable.getCause().getClass()));
+  }
+
   public void unregister() {
 
     enabled = false;
@@ -348,7 +349,7 @@ public class RollbarErrorReporter {
       if(rec.getThrown() == null) {
         return defaultValue(rec);
       }
-      if(Util.isDevMode()) {
+      if(Util.isDevMode() || isIgnoredThrowable(rec.getThrown())) {
         sendError(rec.getThrown(), rec.getMessage());
         return defaultValue(rec);
       } else {
@@ -407,7 +408,7 @@ public class RollbarErrorReporter {
       if(rec.getThrown() == null) {
         return defaultValue(rec);
       }
-      if(Util.isDevMode()) {
+      if(Util.isDevMode() || isIgnoredThrowable(rec.getThrown())) {
         sendError(rec.getThrown(), rec.getMessage());
         return defaultValue(rec);
       } else {

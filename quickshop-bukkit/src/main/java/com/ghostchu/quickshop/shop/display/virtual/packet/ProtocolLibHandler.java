@@ -121,6 +121,7 @@ public class ProtocolLibHandler implements PacketHandler<ProtocolManager> {
 
     final PacketFactoryv26_3 twentySixThree = new PacketFactoryv26_3();
     factories.put("26.3", twentySixThree);
+    factories.put("26.4", twentySixThree);
   }
 
   @Override

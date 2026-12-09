@@ -1940,7 +1940,12 @@ public class Util {
       return true;
     }
 
-    return Bukkit.getServer().spigot().getConfig().getBoolean("settings.bungeecord");
+    try {
+      return Bukkit.getServer().spigot().getConfig().getBoolean("settings.bungeecord");
+    } catch(final NoSuchMethodError ignored) {
+      final File paperGlobal = new File("config", "paper-global.yml");
+      return paperGlobal.isFile() && YamlConfiguration.loadConfiguration(paperGlobal).getBoolean("proxies.bungee-cord.enabled");
+    }
   }
 
   public static void setPlugin(final QuickShop plugin) {

@@ -91,6 +91,7 @@ import com.ghostchu.quickshop.util.FastPlayerFinder;
 import com.ghostchu.quickshop.util.ItemMarker;
 import com.ghostchu.quickshop.util.MsgUtil;
 import com.ghostchu.quickshop.util.PermissionChecker;
+import com.ghostchu.quickshop.util.TNILCompat;
 import com.ghostchu.quickshop.util.Util;
 import com.ghostchu.quickshop.util.envcheck.CheckResult;
 import com.ghostchu.quickshop.util.envcheck.EnvCheckEntry;
@@ -795,6 +796,7 @@ public class QuickShop implements QuickShopAPI, Reloadable {
     }
 
     this.skullProvider = new PaperSkullProvider();
+    TNILCompat.disableBrokenComponents(logger);
 
     // Initialize GuiConfig before menus that depend on it
     this.guiConfig = new GuiConfig(this);
