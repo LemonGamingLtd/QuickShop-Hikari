@@ -2,6 +2,12 @@ plugins {
     id("quickshop.compat-conventions")
 }
 
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    }
+}
+
 dependencies {
     compileOnly(libs.paper.api)
     implementation(project(":compatibility:common"))
@@ -9,7 +15,7 @@ dependencies {
     compileOnly("com.nexomc:nexo:1.1.0")
     compileOnly("com.dre.brewery:BreweryX:3.4.3")
     compileOnly(files("lib/CrazyCrates+1.11.14+Beta.jar"))
-    compileOnly("de.dustplanet:silkspawners:8.3.0") { isTransitive = false }
+    compileOnly("su.nightexpress.excellentcrates:crates-api:7.1.0")
     compileOnly("io.th0rgal:oraxen:1.189.0") {
         exclude("me.gabytm.util", "actions-spigot")
         exclude("org.jetbrains", "annotations")

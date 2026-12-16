@@ -1,7 +1,7 @@
 package com.ghostchu.quickshop.menu.browse;
 /*
  * QuickShop-Hikari
- * Copyright (C) 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -18,10 +18,15 @@ package com.ghostchu.quickshop.menu.browse;
  */
 
 import com.ghostchu.quickshop.QuickShop;
+import com.ghostchu.quickshop.api.QuickShopAPI;
+import com.ghostchu.quickshop.api.event.Phase;
+import com.ghostchu.quickshop.api.event.management.ShopTeleportEvent;
 import com.ghostchu.quickshop.api.shop.Shop;
 import com.ghostchu.quickshop.common.util.CommonUtil;
 import com.ghostchu.quickshop.config.GuiConfig;
+import com.ghostchu.quickshop.menu.browse.data.MarketShopData;
 import com.ghostchu.quickshop.util.Util;
+import com.ghostchu.quickshop.util.logger.Log;
 import net.kyori.adventure.text.Component;
 import net.tnemc.item.AbstractItemStack;
 import net.tnemc.item.bukkit.BukkitItemStack;
@@ -109,27 +114,26 @@ public class ShopListPage {
     final int page = (Integer)viewer.dataOrDefault(SHOP_LIST_PAGE, 1);
 
     @SuppressWarnings("unchecked")
-    final List<Shop> allShops = (ArrayList<Shop>)shopsData.get();
+    final List<MarketShopData> allShops = (ArrayList<MarketShopData>)shopsData.get();
 
     // Apply filter and stock filter, then sort
-    List<Shop> filteredShops = MarketUtils.filterShops(allShops, filterMode);
+    List<MarketShopData> filteredShops = MarketUtils.filterShops(allShops, filterMode);
     filteredShops = MarketUtils.filterByStock(filteredShops, stockOnly);
-    final List<Shop> sortedShops = MarketUtils.sortShops(filteredShops, sortMode);
+    final List<MarketShopData> sortedShops = MarketUtils.sortShops(filteredShops, sortMode);
 
     // Calculate average price for comparison indicators
-    final double avgPrice = (sortedShops.isEmpty())? 0 : CommonUtil.avg(sortedShops.stream().map(Shop::getPrice).toList());
+    final double avgPrice = (sortedShops.isEmpty())? 0 : CommonUtil.avg(sortedShops.stream().map(MarketShopData::price).toList());
 
     // Calculate pagination (same pattern as MainPage)
     final int offset = 9;
     final int items = (menuRows - 2) * offset;
-    final int start = ((page - 1) * offset);
+    final int start = ((page - 1) * items);
     final int maxPages = (sortedShops.size() / items) + (((sortedShops.size() % items) > 0)? 1 : 0);
     final int prev = (page <= 1)? maxPages : page - 1;
     final int next = (page >= maxPages)? 1 : page + 1;
 
     // Set up border rows
-    final String borderMaterial = borderConfig != null? borderConfig.getMaterial() : "GRAY_STAINED_GLASS_PANE";
-    final IconBuilder borderBuilder = new IconBuilder(QuickShop.getInstance().stack().of(borderMaterial, 1));
+    final IconBuilder borderBuilder = new IconBuilder(QuickShop.getInstance().stack(borderConfig, "GRAY_STAINED_GLASS_PANE", 1));
     final List<Integer> borderRows = borderConfig != null? borderConfig.getRows() : List.of(1, 6);
     for(final int row : borderRows) {
       menuPage.setRow(row, borderBuilder);
@@ -144,20 +148,18 @@ public class ShopListPage {
     final int itemInfoSlot = searchConfig != null? searchConfig.getSlot() : 0;
     if(!allShops.isEmpty()) {
       final GuiConfig.IconConfig searchItemConfig = (menuConfig != null)? menuConfig.getIcon("search-item") : null;
-      final Shop firstShop = allShops.getFirst();
+      final MarketShopData firstShop = allShops.getFirst();
       final Component filterIndicator = QuickShop.getInstance().text().of(id, filterMode.indicatorTranslationKey()).forLocale();
-      final AbstractItemStack<ItemStack> infoStack = new BukkitItemStack()
-              .of(firstShop.getItem().getType().key().asString(), 1)
-              .customName(getConfigDisplay(id, searchItemConfig, "<yellow>{0}</yellow>", Util.getItemStackName(firstShop.getItem())))
+      final AbstractItemStack<ItemStack> infoStack = QuickShop.getInstance().stack(firstShop.item().template(), 1)
+              .customName(getConfigDisplay(id, searchItemConfig, "<yellow>{0}</yellow>", Util.getItemStackName(firstShop.item().template())))
               .lore(getConfigLore(id, searchItemConfig, filterIndicator, sortedShops.size(), formatPrice(avgPrice)));
 
       menuPage.addIcon(new IconBuilder(infoStack).withSlot(itemInfoSlot).build());
     }
 
     // Sort button (slot 2)
-    final String sortMaterial = sortConfig != null? sortConfig.getMaterial() : "HOPPER";
     final int sortSlot = sortConfig != null? sortConfig.getSlot() : 2;
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(sortMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(sortConfig, "HOPPER", 1)
                                              .customName(getConfigDisplay(id, sortConfig, "<green>Sort: {0}</green>", QuickShop.getInstance().text().of(id, sortMode.getTranslationKey()).forLocale()))
                                              .lore(getConfigLore(id, sortConfig)))
                              .withSlot(sortSlot)
@@ -170,66 +172,57 @@ public class ShopListPage {
 
     // Filter button (slot 4)
     final GuiConfig.IconConfig filterConfig = (menuConfig != null)? menuConfig.getIcon("filter") : null;
-    final String filterMaterial = filterConfig != null? filterConfig.getMaterial() : "NAME_TAG";
     final int filterSlot = filterConfig != null? filterConfig.getSlot() : 4;
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(filterMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(filterConfig, "NAME_TAG", 1)
                                              .customName(getConfigDisplay(id, filterConfig, "<aqua>Filter: {0}</aqua>", QuickShop.getInstance().text().of(id, filterMode.getTranslationKey()).forLocale()))
                                              .lore(getConfigLore(id, filterConfig)))
                              .withSlot(filterSlot)
-                             .withActions(
-                                     new DataAction(BROWSE_FILTER, filterMode.next()),
-                                     new DataAction(SHOP_LIST_PAGE, 1),
-                                     new SwitchPageAction(menuName, 2)
+                             .withActions(new DataAction(BROWSE_FILTER, filterMode.next()),
+                                          new DataAction(SHOP_LIST_PAGE, 1),
+                                          new SwitchPageAction(menuName, 2)
                                          )
                              .build());
 
     // Stock filter toggle button (slot 6)
     final GuiConfig.IconConfig stockConfig = (menuConfig != null)? menuConfig.getIcon("stock-filter") : null;
-    final String stockMaterial = stockConfig != null? stockConfig.getMaterial() : "CHEST";
-    final int stockSlot = stockConfig != null? stockConfig.getSlot() : 6;
-    final String stockStatus = stockOnly? "ON" : "OFF";
+    final int stockSlot = (stockConfig != null)? stockConfig.getSlot() : 6;
+    final String stockStatus = (stockOnly)? "ON" : "OFF";
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(stockMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(stockConfig, "CHEST", 1)
                                              .customName(getConfigDisplay(id, stockConfig, "name", "<gold>In Stock Only: {0}</gold>", stockStatus))
                                              .lore(getConfigLore(id, stockConfig)))
                              .withSlot(stockSlot)
-                             .withActions(
-                                     new DataAction(BROWSE_STOCK_ONLY, !stockOnly),
-                                     new DataAction(SHOP_LIST_PAGE, 1),
-                                     new SwitchPageAction(menuName, 2)
+                             .withActions(new DataAction(BROWSE_STOCK_ONLY, !stockOnly),
+                                          new DataAction(SHOP_LIST_PAGE, 1),
+                                          new SwitchPageAction(menuName, 2)
                                          )
                              .build());
 
     // Back button
-    final String backMaterial = backConfig != null? backConfig.getMaterial() : "OAK_DOOR";
-    final int backSlot = backConfig != null? backConfig.getSlot() : 8;
+    final int backSlot = (backConfig != null)? backConfig.getSlot() : 8;
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(backMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(backConfig, "OAK_DOOR", 1)
                                              .customName(getConfigDisplay(id, backConfig, "<white>Back to Market</white>")))
                              .withSlot(backSlot)
-                             .withActions(
-                                     new DataAction(SHOPS_PAGE, 1),
-                                     new SwitchPageAction(menuName, 1) // Go back to grouped view
+                             .withActions(new DataAction(SHOPS_PAGE, 1),
+                                          new SwitchPageAction(menuName, 1) // Go back to grouped view
                                          )
                              .build());
 
     // === Pagination Row (Bottom) ===
-    final String prevMaterial = prevPageConfig != null? prevPageConfig.getMaterial() : "ARROW";
-    final int prevSlot = prevPageConfig != null? prevPageConfig.getSlot() : 48;
-    final String nextMaterial = nextPageConfig != null? nextPageConfig.getMaterial() : "ARROW";
-    final int nextSlot = nextPageConfig != null? nextPageConfig.getSlot() : 50;
-    final String pageInfoMaterial = pageInfoConfig != null? pageInfoConfig.getMaterial() : "BOOK";
-    final int pageInfoSlot = pageInfoConfig != null? pageInfoConfig.getSlot() : 49;
+    final int prevSlot = (prevPageConfig != null)? prevPageConfig.getSlot() : 48;
+    final int nextSlot = (nextPageConfig != null)? nextPageConfig.getSlot() : 50;
+    final int pageInfoSlot = (pageInfoConfig != null)? pageInfoConfig.getSlot() : 49;
 
     if(maxPages > 1) {
-      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(prevMaterial, 1)
+      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(prevPageConfig, "ARROW", 1)
                                                .customName(getConfigDisplay(id, prevPageConfig, "<white><< Previous Page</white>")))
                                .withSlot(prevSlot)
                                .withActions(new DataAction(SHOP_LIST_PAGE, prev), new SwitchPageAction(menuName, 2))
                                .build());
 
-      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(nextMaterial, 1)
+      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(nextPageConfig, "ARROW", 1)
                                                .customName(getConfigDisplay(id, nextPageConfig, "<white>Next Page >></white>")))
                                .withSlot(nextSlot)
                                .withActions(new DataAction(SHOP_LIST_PAGE, next), new SwitchPageAction(menuName, 2))
@@ -237,7 +230,7 @@ public class ShopListPage {
     }
 
     // Page info
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(pageInfoMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(pageInfoConfig, "BOOK", 1)
                                              .customName(getConfigDisplay(id, pageInfoConfig, "<yellow>Page {0}/{1}</yellow>", page, Math.max(1, maxPages))))
                              .withSlot(pageInfoSlot)
                              .build());
@@ -247,7 +240,7 @@ public class ShopListPage {
 
     // === Shop Grid ===
     int i = 0;
-    for(final Shop shop : sortedShops) {
+    for(final MarketShopData shop : sortedShops) {
       if(i < start) {
         i++;
         continue;
@@ -260,26 +253,25 @@ public class ShopListPage {
       final List<Component> lore = buildShopLore(shop, id, listConfig, avgPrice, canTeleport);
 
       // Get display name for the item
-      final Component itemName = Util.getItemStackName(shop.getItem());
+      final Component itemName = Util.getItemStackName(shop.item().template());
 
       final AbstractItemStack<ItemStack> stack = new BukkitItemStack()
-              .of(shop.getItem().getType().key().asString(), shop.getShopStackingAmount())
+              .of(shop.item().materialKey(), shop.stackingAmount())
               .customName(getConfigDisplay(id, listConfig, "<yellow>{0}</yellow>", itemName))
               .lore(lore);
 
       // Get teleport location - use shop location + 1 block up
       // Note: We avoid calling shop.getSigns() here as it requires block access
       // which can fail on Folia when the shop is in a different region
-      final Location teleportTarget = shop.bukkitLocation().clone().add(0.5, 1, 0.5);
+      final Location teleportTarget = shop.location().asBukkitLocation().clone().add(0.5, 1, 0.5);
 
-      final IconBuilder iconBuilder = new IconBuilder(stack)
-              .withSlot(listStartSlot + (i - start));
+      final IconBuilder iconBuilder = new IconBuilder(stack).withSlot(listStartSlot + (i - start));
 
       // Only add teleport action if player has permission
       if(canTeleport) {
         // Capture for lambda
         final Location finalTeleportTarget = teleportTarget;
-        final Location shopLoc = shop.bukkitLocation().clone().add(0.5, 0.5, 0.5);
+        final Location shopLoc = shop.location().asBukkitLocation().clone().add(0.5, 0.5, 0.5);
 
         iconBuilder.withActions(new RunnableAction((click)->{
           final Player p = Bukkit.getPlayer(click.player().identifier());
@@ -294,7 +286,22 @@ public class ShopListPage {
             teleportLoc.setYaw((float)Math.toDegrees(Math.atan2(-dx, dz)));
             teleportLoc.setPitch(30);
 
+            final Shop shopObject = QuickShopAPI.getInstance().getShopManager().getShop(shop.shopId());
+            if (shopObject == null) {
+              return;
+            }
+
+            ShopTeleportEvent event = new ShopTeleportEvent(Phase.MAIN, shopObject, p, teleportLoc);
+            if (event.callCancellableEvent()) {
+
+              Log.debug("ShopTeleportEvent MAIN phase cancelled");
+              return;
+            }
+
             p.teleportAsync(teleportLoc, PlayerTeleportEvent.TeleportCause.PLUGIN);
+
+            event = event.clone(Phase.POST);
+            event.callEvent();
           }
         }));
       }
@@ -309,27 +316,26 @@ public class ShopListPage {
    * Build the lore for an individual shop. Note: Uses database cache for stock/space to avoid Folia
    * cross-region block access issues.
    */
-  private List<Component> buildShopLore(final Shop shop, final UUID playerID, final GuiConfig.IconConfig config, final double avgPrice, final boolean canTeleport) {
+  private List<Component> buildShopLore(final MarketShopData shop, final UUID playerID, final GuiConfig.IconConfig config, final double avgPrice, final boolean canTeleport) {
 
-    final PriceIndicator indicator = getPriceIndicator(config, shop.getPrice(), avgPrice, shop.isSelling());
+    final PriceIndicator indicator = getPriceIndicator(config, shop.price(), avgPrice, shop.selling());
 
     // Location
-    final String world = shop.bukkitLocation().getWorld() != null?
-                         shop.bukkitLocation().getWorld().getName() : "Unknown";
-    final String coords = shop.bukkitLocation().getBlockX() + ", " +
-                          shop.bukkitLocation().getBlockY() + ", " +
-                          shop.bukkitLocation().getBlockZ();
-    final String type = (shop.isSelling())? "selling-label" : "buying-label";
+    final String world = (shop.location().worldName() != null)? shop.location().worldName() : "Unknown";
+    final String coords = shop.location().x() + ", " +
+                          shop.location().y() + ", " +
+                          shop.location().z();
+
+    final String type = (shop.selling())? "selling-label" : "buying-label";
 
     final QuickShop plugin = QuickShop.getInstance();
 
     final var mm = QuickShop.getInstance().platform().miniMessage();
 
     //stock
-    final String tradingStringKey = (shop.isStackingShop()? shop.shopType().stackTradingTranslationKey() : shop.shopType().tradingTranslationKey());
-    final String finalTradingStringKey = (shop.shopState().overrideShopTypeText())? shop.shopState().translationKey() : tradingStringKey;
-    final String noRemainingStringKey = shop.shopType().outOfStockTranslationKey();
-    final int shopRemaining = shop.shopType().remainingStock(shop);
+    final String finalTradingStringKey = (shop.overrideShopTypeText())? shop.stateTranslationKey() : shop.tradingTranslationKey();
+    final String noRemainingStringKey = shop.outOfStockTranslationKey();
+    final int shopRemaining = shop.remaining();
     //todo: use cache methods.
 
     final Component trading = switch(shopRemaining) {
@@ -337,8 +343,8 @@ public class ShopListPage {
       case -1 -> plugin.text().of(playerID, finalTradingStringKey, plugin.text().of(playerID, "signs.unlimited").forLocale()).forLocale();
       //No remaining
       case 0 -> {
-        if(shop.shopState().overrideShopTypeText()) {
-          yield plugin.text().of(playerID, shop.shopState().translationKey()).forLocale();
+        if(shop.overrideShopTypeText()) {
+          yield plugin.text().of(playerID, shop.stateTranslationKey()).forLocale();
         }
         yield plugin.text().of(playerID, noRemainingStringKey).forLocale();
       }
@@ -346,11 +352,11 @@ public class ShopListPage {
       default -> plugin.text().of(playerID, finalTradingStringKey, Component.text(shopRemaining)).forLocale();
     };
 
-    final String color = config.section().getString(indicator.colorPath(shop.isSelling()), "<white>");
-    final Component indicatorLang = getConfigLangEntry(playerID, config, indicator.labelPath(shop.isSelling()), "<white>");
-    final Component price = mm.deserialize(color + formatPrice(shop.getPrice()) + " ").append(indicatorLang);
+    final String color = config.section().getString(indicator.colorPath(shop.selling()), "<white>");
+    final Component indicatorLang = getConfigLangEntry(playerID, config, indicator.labelPath(shop.selling()), "<white>");
+    final Component price = mm.deserialize(color + formatPrice(shop.price()) + " ").append(indicatorLang);
     final List<Component> lore = getConfigLore(playerID, config,
-                                               shop.getOwner().getDisplay(),
+                                               shop.ownerDisplay(),
                                                QuickShop.getInstance().text().of(playerID, "gui.browse.shop-list." + type).forLocale(),
                                                price,
                                                trading,

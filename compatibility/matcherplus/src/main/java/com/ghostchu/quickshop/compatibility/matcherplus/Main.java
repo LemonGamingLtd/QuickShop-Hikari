@@ -18,7 +18,6 @@ import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.RobotItemC
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.StoreCurrencyNoteCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SafariNetCheck;
 import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SeasonalItemsCheck;
-import com.ghostchu.quickshop.compatibility.matcherplus.matchers.impl.SilkSpawnerCheck;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -45,11 +44,6 @@ public final class Main extends CompatibilityModule implements Listener {
 
     if(Bukkit.getPluginManager().isPluginEnabled("BreweryX")) {
       checks.put("breweryx", new BreweryXCheck());
-    }
-
-    if(Bukkit.getPluginManager().isPluginEnabled("SilkSpawners")) {
-
-      checks.put("silkspawners", new SilkSpawnerCheck());
     }
 
     if(Bukkit.getPluginManager().isPluginEnabled("CrazyCrates")) {

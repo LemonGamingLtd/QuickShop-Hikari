@@ -1,7 +1,7 @@
 package com.ghostchu.quickshop.menu.browse;
 /*
  * QuickShop-Hikari
- * Copyright (C) 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -21,6 +21,7 @@ import com.ghostchu.quickshop.QuickShop;
 import com.ghostchu.quickshop.api.shop.Shop;
 import com.ghostchu.quickshop.common.util.CommonUtil;
 import com.ghostchu.quickshop.config.GuiConfig;
+import com.ghostchu.quickshop.menu.browse.data.MarketShopData;
 import com.ghostchu.quickshop.menu.shared.ClearSearchAction;
 import com.ghostchu.quickshop.menu.shared.GuiChatAction;
 import net.kyori.adventure.text.Component;
@@ -37,12 +38,15 @@ import net.tnemc.menu.core.icon.action.impl.SwitchPageAction;
 import net.tnemc.menu.core.manager.MenuManager;
 import net.tnemc.menu.core.viewer.MenuViewer;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -116,7 +120,13 @@ public class GroupedItemPage {
     final int page = (Integer)viewer.dataOrDefault(SHOPS_PAGE, 1);
 
     @SuppressWarnings("unchecked")
-    final List<Shop> allShops = (ArrayList<Shop>)shopsData.get();
+    final List<MarketShopData> allShops = (List<MarketShopData>)shopsData.get();
+
+    final Map<Material, List<MarketShopData>> shopsByMaterial = new EnumMap<>(Material.class);
+    for(final MarketShopData shop : allShops) {
+
+      shopsByMaterial.computeIfAbsent(shop.item().material(), key->new ArrayList<>()).add(shop);
+    }
 
     // Process shops into groups with current filters/sort/search
     final List<MarketItemGroup> groups = MarketUtils.processGroups(allShops, filterMode, sortMode, searchQuery, stockOnly);
@@ -124,14 +134,13 @@ public class GroupedItemPage {
     // Calculate pagination (same pattern as MainPage)
     final int offset = 9;
     final int items = (menuRows - 2) * offset;
-    final int start = ((page - 1) * offset);
+    final int start = ((page - 1) * items);
     final int maxPages = (groups.size() / items) + (((groups.size() % items) > 0)? 1 : 0);
     final int prev = (page <= 1)? maxPages : page - 1;
     final int next = (page >= maxPages)? 1 : page + 1;
 
     // Set up border rows
-    final String borderMaterial = (borderConfig != null)? borderConfig.getMaterial() : "GRAY_STAINED_GLASS_PANE";
-    final IconBuilder borderBuilder = new IconBuilder(QuickShop.getInstance().stack().of(borderMaterial, 1));
+    final IconBuilder borderBuilder = new IconBuilder(QuickShop.getInstance().stack(borderConfig, "GRAY_STAINED_GLASS_PANE", 1));
     final List<Integer> borderRows = (borderConfig != null)? borderConfig.getRows() : List.of(1, 6);
     for(final int row : borderRows) {
       menuPage.setRow(row, borderBuilder);
@@ -140,11 +149,10 @@ public class GroupedItemPage {
     // === Control Row (Row 1) ===
 
     // Search button (slot 0) - Left-click to search, Right-click to clear
-    final String searchMaterial = (searchConfig != null)? searchConfig.getMaterial() : "ANVIL";
     final int searchSlot = (searchConfig != null)? searchConfig.getSlot() : 0;
     final String currentSearchDisplay = (searchQuery.isEmpty())? "None" : searchQuery;
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(searchMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(searchConfig, "ANVIL", 1)
                                              .customName(getConfigDisplay(id, searchConfig, "name", "<yellow>Search: {0}</yellow>", currentSearchDisplay))
                                              .lore(getConfigLore(id, searchConfig, currentSearchDisplay)))
                              .withSlot(searchSlot)
@@ -175,10 +183,9 @@ public class GroupedItemPage {
                              .build());
 
     // Sort button (slot 2)
-    final String sortMaterial = (sortConfig != null)? sortConfig.getMaterial() : "HOPPER";
     final int sortSlot = (sortConfig != null)? sortConfig.getSlot() : 2;
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(sortMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(sortConfig, "HOPPER", 1)
                                              .customName(getConfigDisplay(id, sortConfig, "name", "<green>Sort: {0}</green>", getSortDisplayName(id, sortMode)))
                                              .lore(getConfigLore(id, sortConfig)))
                              .withSlot(sortSlot)
@@ -190,10 +197,9 @@ public class GroupedItemPage {
                              .build());
 
     // Filter button (slot 4)
-    final String filterMaterial = (filterConfig != null)? filterConfig.getMaterial() : "NAME_TAG";
     final int filterSlot = (filterConfig != null)? filterConfig.getSlot() : 4;
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(filterMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(filterConfig, "NAME_TAG", 1)
                                              .customName(getConfigDisplay(id, filterConfig, "name", "<aqua>Filter: {0}</aqua>", getFilterDisplayName(id, filterMode)))
                                              .lore(getConfigLore(id, filterConfig)))
                              .withSlot(filterSlot)
@@ -205,11 +211,10 @@ public class GroupedItemPage {
                              .build());
 
     // Stock filter toggle button (slot 6)
-    final String stockMaterial = (stockConfig != null)? stockConfig.getMaterial() : "CHEST";
     final int stockSlot = (stockConfig != null)? stockConfig.getSlot() : 6;
     final String stockStatus = (stockOnly)? "ON" : "OFF";
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(stockMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(stockConfig, "CHEST", 1)
                                              .customName(getConfigDisplay(id, stockConfig, "name", "<gold>In Stock Only: {0}</gold>", stockStatus))
                                              .lore(getConfigLore(id, stockConfig)))
                              .withSlot(stockSlot)
@@ -221,10 +226,9 @@ public class GroupedItemPage {
                              .build());
 
     // Close button (slot 8)
-    final String closeMaterial = (closeConfig != null)? closeConfig.getMaterial() : "BARRIER";
     final int closeSlot = (closeConfig != null)? closeConfig.getSlot() : 8;
 
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(closeMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(closeConfig, "BARRIER", 1)
                                              .customName(getConfigDisplay(id, closeConfig, "<red>Close</red>")))
                              .withSlot(closeSlot)
                              .withActions(new RunnableAction((click)->{
@@ -233,22 +237,19 @@ public class GroupedItemPage {
                              }))
                              .build());
 
-    //  Pagination Row (Bottom) 
-    final String prevMaterial = (prevPageConfig != null)? prevPageConfig.getMaterial() : "ARROW";
+    //  Pagination Row (Bottom)
     final int prevSlot = (prevPageConfig != null)? prevPageConfig.getSlot() : 48;
-    final String nextMaterial = (nextPageConfig != null)? nextPageConfig.getMaterial() : "ARROW";
     final int nextSlot = (nextPageConfig != null)? nextPageConfig.getSlot() : 50;
-    final String pageInfoMaterial = (pageInfoConfig != null)? pageInfoConfig.getMaterial() : "BOOK";
     final int pageInfoSlot = (pageInfoConfig != null)? pageInfoConfig.getSlot() : 49;
 
     if(maxPages > 1) {
-      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(prevMaterial, 1)
+      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(prevPageConfig, "ARROW", 1)
                                                .customName(getConfigDisplay(id, prevPageConfig, "<white><< Previous Page</white>")))
                                .withSlot(prevSlot)
                                .withActions(new DataAction(SHOPS_PAGE, prev), new SwitchPageAction(menuName, 1))
                                .build());
 
-      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(nextMaterial, 1)
+      menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(nextPageConfig, "ARROW", 1)
                                                .customName(getConfigDisplay(id, nextPageConfig, "<white>Next Page >></white>")))
                                .withSlot(nextSlot)
                                .withActions(new DataAction(SHOPS_PAGE, next), new SwitchPageAction(menuName, 1))
@@ -256,7 +257,7 @@ public class GroupedItemPage {
     }
 
     // Page info
-    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack().of(pageInfoMaterial, 1)
+    menuPage.addIcon(new IconBuilder(QuickShop.getInstance().stack(pageInfoConfig, "BOOK", 1)
                                              .customName(getConfigDisplay(id, pageInfoConfig, "<yellow>Page {0}/{1}</yellow>", page, Math.max(1, maxPages))))
                              .withSlot(pageInfoSlot)
                              .build());
@@ -274,18 +275,15 @@ public class GroupedItemPage {
       final List<Component> lore = buildGroupLore(id, player.getWorld().getName(), group);
 
       // Get display name for the item
-      final String itemName = CommonUtil.prettifyText(group.getRepresentativeItem().getType().name());
+      final String itemName = CommonUtil.prettifyText(group.getRepresentativeItem().materialName());
 
       final AbstractItemStack<ItemStack> stack = new BukkitItemStack()
-              .of(group.getRepresentativeItem().getType().key().asString(), 1)
+              .of(group.getRepresentativeItem().materialKey(), 1)
               .customName(getConfigDisplay(id, groupedConfig, "<yellow>{0}</yellow>", itemName))
               .lore(lore);
 
       // Find ALL shops for this item type from unfiltered list (so filter can be changed on ShopListPage)
-      final ItemStack representativeItem = group.getRepresentativeItem();
-      final List<Shop> allShopsForItem = allShops.stream()
-              .filter(s->s.getItem().getType() == representativeItem.getType())
-              .toList();
+      final List<MarketShopData> allShopsForItem = shopsByMaterial.getOrDefault(group.getRepresentativeItem().material(), List.of());
 
       menuPage.addIcon(new IconBuilder(stack)
                                .withSlot(listStartSlot + (i - start))
@@ -370,9 +368,9 @@ public class GroupedItemPage {
   private String formatPrice(final String world, final double price) {
 
     if(QuickShop.getInstance().getEconomyManager().provider() == null) {
+
       return String.valueOf(price);
     }
-    return QuickShop.getInstance().getEconomyManager().provider()
-            .format(BigDecimal.valueOf(price), world, null);
+    return QuickShop.getInstance().getEconomyManager().provider().format(BigDecimal.valueOf(price), world, null);
   }
 }
